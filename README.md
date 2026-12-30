@@ -69,13 +69,15 @@ Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergru
 
 ## Stand
 
-Etappe 1 ist umgesetzt: Prototyp der Wölbungskorrektur mit Testseite. Die Ecken werden noch von Hand gesetzt.
+Etappen 1 und 2 sind umgesetzt: Seite mit der Kamera aufnehmen, automatisch erkennen, entzerren (auch gewölbt), Hintergrund weiß machen und als Bild speichern.
+
+Noch offen: Doppelseiten teilen. Bis dahin die Ecken auf eine der beiden Seiten ziehen.
 
 ### Entwicklung
 
 ```bash
 npm install
-npm run dev        # Testseite starten
+npm run dev        # App lokal starten
 npm test           # Tests mit künstlich erzeugten Notenseiten
 npm run evaluate   # eigene Fotos im Ordner photos/ auswerten
 ```
@@ -95,9 +97,9 @@ Grenze: In leeren Rändern ohne Linien wird die Wölbung nur geschätzt.
 ## Umsetzung in Etappen
 
 1. **Entzerrung als Prototyp** (umgesetzt)**:** Wölbungskorrektur an echten Fotos testen, bevor die App darum gebaut wird. Das ist das größte technische Risiko.
-2. **Grundgerüst:** PWA, Kamera, manuelles Auslösen, Seitenerkennung, Perspektive, Kontrast
+2. **Grundgerüst** (umgesetzt)**:** PWA, Kamera, manuelles Auslösen, Seitenerkennung, Perspektive, Kontrast
 3. **Dokumente und Export:** Speicherung, Liste, Nachbearbeitung, Bilder und PDF
-4. **Bücher:** Doppelseiten teilen, Wölbungskorrektur einbauen
+4. **Bücher:** Doppelseiten teilen (Wölbungskorrektur ist seit Etappe 2 eingebaut)
 5. **Automatisches Auslösen** und Feinschliff
 
 ## Testfälle

@@ -171,7 +171,7 @@ export function dewarpPage(cv: OpenCv, image: RgbaImage, quad: Quad): DewarpResu
       return { image: correctPerspective(cv, photo, quad), curved: false, fit, traces };
     }
 
-    const layout = layoutPage(fit.model, quad, MAX_OUTPUT_SIZE);
+    const layout = layoutPage(fit, quad, MAX_OUTPUT_SIZE);
     const { mapX, mapY } = buildMaps(fit.model, layout);
     const mx = new cv.Mat(layout.height, layout.width, cv.CV_32FC1);
     const my = new cv.Mat(layout.height, layout.width, cv.CV_32FC1);
