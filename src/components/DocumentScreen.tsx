@@ -18,20 +18,24 @@ import {
   type StoredPage,
 } from '../documents/storage';
 import BlobImage from './BlobImage';
+import BusyNote from './BusyNote';
 import Choice from './Choice';
+import ScreenHeader from './ScreenHeader';
 
 interface Props {
   id: string;
   defaultFormat: ExportFormat;
   /** The page is being opened. */
   busy: boolean;
-  /** Gets the last page, whose color mode is used for the next one. */
-  onAdd: (last: StoredPage | undefined) => void;
-  onOpenPage: (page: StoredPage) => void;
-  onClose: () => void;
+  /** Gets the last page, whose color mode is used for the next one, and the number of the new page. */
+  onAdd: (last: StoredPage | undefined, number: number) => void;
+  onOpenPage: (page: StoredPage, number: number) => void;
+  onBack: () => void;
+  onDeleted: () => void;
 }
 
-export default function DocumentScreen({ id, defaultFormat, busy: opening, onAdd, onOpenPage, onClose }: Props) {
+export default function DocumentScreen(props: Props) {
+  const { id, defaultFormat, busy: opening, onAdd, onOpenPage, onBack, onDeleted } = props;
   const [content, setContent] = useState<{ document: StoredDocument; pages: StoredPage[] } | null>(null);
   const [name, setName] = useState('');
   const [format, setFormat] = useState(defaultFormat);
@@ -84,7 +88,7 @@ export default function DocumentScreen({ id, defaultFormat, busy: opening, onAdd
     if (!confirm(`„${content!.document.name}“ mit allen Seiten löschen?`)) return;
     void work(async () => {
       await deleteDocument(id);
-      onClose();
+      onDeleted();
     }, 'Das Dokument konnte nicht gelöscht werden.');
   }
 
@@ -93,7 +97,7 @@ export default function DocumentScreen({ id, defaultFormat, busy: opening, onAdd
 
   return (
     <main className="screen">
-      <header className="bar">
+      <ScreenHeader onBack={onBack}>
         <input
           aria-label="Name des Dokuments"
           value={name}
@@ -102,17 +106,19 @@ export default function DocumentScreen({ id, defaultFormat, busy: opening, onAdd
           onBlur={() => content && setName(content.document.name)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
-        <button disabled={busy || !content} onClick={remove}>
-          Löschen
+        <button className="icon" aria-label="Dokument löschen" disabled={busy || !content} onClick={remove}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+          </svg>
         </button>
-      </header>
+      </ScreenHeader>
       {error && <p role="alert">{error}</p>}
       <div className="scroll">
         {content && pages.length === 0 && <p className="hint">Dieses Dokument hat keine Seiten.</p>}
         <ol className="pages">
           {pages.map((page, i) => (
             <li key={page.id}>
-              <button className="thumbnail" disabled={busy} onClick={() => onOpenPage(page)}>
+              <button className="thumbnail" disabled={busy} onClick={() => onOpenPage(page, i + 1)}>
                 <BlobImage blob={page.thumbnail} alt={`Seite ${i + 1} bearbeiten`} />
               </button>
               <div className="controls">
@@ -144,13 +150,13 @@ export default function DocumentScreen({ id, defaultFormat, busy: opening, onAdd
         </ol>
       </div>
       {pages.length > 0 && (
-        <div className="controls">
+        <div className="controls export">
           <Choice label="Exportformat" options={EXPORT_FORMATS} names={FORMAT_NAMES} value={format} onChange={setFormat} />
           {canShareFiles() && (
             <button
               disabled={busy}
               onClick={() =>
-                void work(() => share(files()), 'Das Teilen ist nicht möglich, eventuell sind es zu viele Seiten. Nutze „Speichern“.')
+                void work(() => share(files()), 'Das Teilen ist nicht möglich, eventuell sind es zu viele Seiten. Nutze „Herunterladen“.')
               }
             >
               Teilen
@@ -158,17 +164,18 @@ export default function DocumentScreen({ id, defaultFormat, busy: opening, onAdd
           )}
           <button
             disabled={busy}
-            onClick={() => void work(() => download(files()), 'Das Dokument konnte nicht gespeichert werden.')}
+            onClick={() => void work(() => download(files()), 'Das Dokument konnte nicht heruntergeladen werden.')}
           >
-            Speichern
+            Herunterladen
           </button>
         </div>
       )}
-      <div className="controls">
-        <button className="primary" disabled={busy || !content} onClick={() => onAdd(pages.at(-1))}>
+      <div className="controls main">
+        <button className="primary" disabled={busy || !content} onClick={() => onAdd(pages.at(-1), pages.length + 1)}>
           Seite aufnehmen
         </button>
       </div>
+      {working && <BusyNote />}
     </main>
   );
 }

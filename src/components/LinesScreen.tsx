@@ -2,6 +2,7 @@ import type { RgbaImage } from '../dewarp/dewarp';
 import type { Quad } from '../dewarp/geometry';
 import type { Trace } from '../dewarp/traces';
 import ImageCanvas from './ImageCanvas';
+import ScreenHeader from './ScreenHeader';
 
 const KINDS: { kind: Trace['kind']; name: string }[] = [
   { kind: 'staff', name: 'Notenlinien' },
@@ -14,15 +15,16 @@ interface Props {
   corners: Quad;
   /** Detected lines in photo coordinates. */
   traces: Trace[];
-  onClose: () => void;
+  onBack: () => void;
 }
 
 /** Shows which lines the correction of the curvature is based on. */
-export default function LinesScreen({ photo, corners, traces, onClose }: Props) {
+export default function LinesScreen({ photo, corners, traces, onBack }: Props) {
   const unit = Math.max(photo.width, photo.height) / 100;
   const points = (list: { x: number; y: number }[]) => list.map((p) => `${p.x},${p.y}`).join(' ');
   return (
     <main className="screen">
+      <ScreenHeader title="Erkannte Linien" onBack={onBack} />
       <ul className="legend" aria-label="Erkannte Linien">
         {KINDS.map(({ kind, name }) => (
           <li key={kind} className={kind}>
@@ -38,11 +40,6 @@ export default function LinesScreen({ photo, corners, traces, onClose }: Props) 
             <polyline key={i} className={t.kind} points={points(t.points)} strokeWidth={unit / 5} />
           ))}
         </svg>
-      </div>
-      <div className="controls">
-        <button className="primary" onClick={onClose}>
-          Zurück
-        </button>
       </div>
     </main>
   );

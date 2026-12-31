@@ -90,24 +90,25 @@ export default function HandleOverlay({ image, outline, handles, onMove }: Props
                 y1={line[0].y}
                 x2={line[1].x}
                 y2={line[1].y}
-                strokeWidth={unit * 4.8}
+                strokeWidth={unit * 8}
                 onPointerDown={(e) => startDrag(e, i)}
               />
             ),
         )}
         {handles.map((h, i) => (
-          <circle
-            key={i}
-            cx={h.x}
-            cy={h.y}
-            r={unit * 2.4}
-            strokeWidth={unit / 3}
-            tabIndex={0}
-            role="button"
-            aria-label={`${h.label}, mit Pfeiltasten verschieben`}
-            onKeyDown={(e) => onKeyDown(e, i)}
-            onPointerDown={(e) => startDrag(e, i)}
-          />
+          <g key={i} onPointerDown={(e) => startDrag(e, i)}>
+            <circle className="touch" cx={h.x} cy={h.y} r={unit * 5} />
+            <circle
+              cx={h.x}
+              cy={h.y}
+              r={unit * 2.4}
+              strokeWidth={unit / 3}
+              tabIndex={0}
+              role="button"
+              aria-label={`${h.label}, mit Pfeiltasten verschieben`}
+              onKeyDown={(e) => onKeyDown(e, i)}
+            />
+          </g>
         ))}
       </svg>
       {drag && <Loupe image={image} point={loupePoint(drag)} outline={outline} />}

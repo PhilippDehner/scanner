@@ -4,6 +4,7 @@ import type { Point } from '../dewarp/geometry';
 import { FULL_PAGE, handlePosition, isFullPage, moveHandle, type Crop, type CropHandle } from '../scan/crop';
 import HandleOverlay from './HandleOverlay';
 import ImageCanvas from './ImageCanvas';
+import ScreenHeader from './ScreenHeader';
 
 const HANDLES: (CropHandle & { label: string })[] = [
   { x: 0, y: -1, label: 'Rand oben' },
@@ -22,11 +23,12 @@ interface Props {
   /** Straightened page without any crop. */
   image: RgbaImage;
   crop: Crop | null;
+  onBack: () => void;
   /** Gets null if the whole page is selected. */
   onDone: (crop: Crop | null) => void;
 }
 
-export default function CropScreen({ image, crop: initial, onDone }: Props) {
+export default function CropScreen({ image, crop: initial, onBack, onDone }: Props) {
   const { width, height } = image;
   // Only handed over when confirmed; going back discards it
   const [crop, setCrop] = useState(initial ?? FULL_PAGE);
@@ -44,7 +46,8 @@ export default function CropScreen({ image, crop: initial, onDone }: Props) {
 
   return (
     <main className="screen crop">
-      <p className="hint">Ränder oder Ecken verschieben, um die Seite zuzuschneiden.</p>
+      <ScreenHeader title="Zuschneiden" onBack={onBack} />
+      <p className="hint">Ränder oder Ecken verschieben.</p>
       <div className="view">
         <ImageCanvas image={image} label="Ganze Seite" />
         <HandleOverlay
@@ -54,12 +57,12 @@ export default function CropScreen({ image, crop: initial, onDone }: Props) {
           onMove={(i, to) => setCrop((c) => moveHandle(c, HANDLES[i], { x: to.x / width, y: to.y / height }))}
         />
       </div>
-      <div className="controls">
+      <div className="controls main">
         <button disabled={isFullPage(crop)} onClick={() => setCrop(FULL_PAGE)}>
           Ganze Seite
         </button>
         <button className="primary" onClick={() => onDone(isFullPage(crop) ? null : crop)}>
-          Zuschneiden
+          Übernehmen
         </button>
       </div>
     </main>

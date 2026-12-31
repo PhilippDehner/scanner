@@ -50,7 +50,7 @@ export default function HomeScreen({ onOpen, onNew, onSettings }: Props) {
           ))}
         </ul>
       </div>
-      <div className="controls">
+      <div className="controls main">
         <button className="primary" onClick={onNew}>
           Neues Dokument
         </button>

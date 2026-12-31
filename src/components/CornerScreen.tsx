@@ -3,6 +3,7 @@ import type { Point, Quad } from '../dewarp/geometry';
 import { edgeCenter, moveEdge } from '../scan/edges';
 import HandleOverlay, { type Handle } from './HandleOverlay';
 import ImageCanvas from './ImageCanvas';
+import ScreenHeader from './ScreenHeader';
 
 const CORNER_NAMES = ['oben links', 'oben rechts', 'unten rechts', 'unten links'];
 const EDGE_NAMES = ['oben', 'rechts', 'unten', 'links'];
@@ -14,13 +15,14 @@ interface Props {
   detected: boolean;
   busy: boolean;
   onChange: (corners: Quad) => void;
+  onBack: () => void;
   onRotate: () => void;
   onRetake: () => void;
   onDone: () => void;
 }
 
 export default function CornerScreen(props: Props) {
-  const { photo, corners, detected, busy, onChange, onRotate, onRetake, onDone } = props;
+  const { photo, corners, detected, busy, onChange, onBack, onRotate, onRetake, onDone } = props;
 
   // Edges first, so that the corners stay on top
   const handles: Handle[] = [
@@ -47,9 +49,10 @@ export default function CornerScreen(props: Props) {
 
   return (
     <main className="screen">
+      <ScreenHeader title="Rahmen prüfen" onBack={onBack} />
       <p className="hint">
         {detected
-          ? 'Ecken prüfen und bei Bedarf Ecken oder Linien verschieben.'
+          ? 'Bei Bedarf Ecken oder Linien verschieben.'
           : 'Keine Seite erkannt. Ziehe die Punkte auf die Ecken der Seite.'}{' '}
         Die Seite muss aufrecht stehen.
       </p>
@@ -62,7 +65,7 @@ export default function CornerScreen(props: Props) {
           onMove={move}
         />
       </div>
-      <div className="controls">
+      <div className="controls main">
         <button disabled={busy} onClick={onRetake}>
           Neu aufnehmen
         </button>
@@ -70,7 +73,7 @@ export default function CornerScreen(props: Props) {
           Drehen
         </button>
         <button className="primary" disabled={busy} onClick={onDone}>
-          {busy ? 'Moment …' : 'Weiter'}
+          Weiter
         </button>
       </div>
     </main>

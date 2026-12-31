@@ -10,7 +10,7 @@ interface Props<T extends string> {
 /** Group of buttons of which exactly one is selected. */
 export default function Choice<T extends string>({ label, options, names, value, disabled, onChange }: Props<T>) {
   return (
-    <div className="controls" role="group" aria-label={label}>
+    <div className="choice" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o} aria-pressed={o === value} disabled={disabled} onClick={() => onChange(o)}>
           {names[o]}

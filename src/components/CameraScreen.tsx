@@ -3,6 +3,7 @@ import type { RgbaImage } from '../dewarp/dewarp';
 import type { Quad } from '../dewarp/geometry';
 import { detectPage } from '../scan/client';
 import { decodePhoto, readPixels } from '../scan/photo';
+import ScreenHeader from './ScreenHeader';
 
 /** Not yet part of the TypeScript DOM library. */
 interface ImageCaptureLike {
@@ -37,7 +38,13 @@ async function takePhoto(video: HTMLVideoElement): Promise<RgbaImage> {
   return readPixels(video, video.videoWidth, video.videoHeight);
 }
 
-export default function CameraScreen({ onPhoto }: { onPhoto: (photo: RgbaImage) => Promise<void> }) {
+interface Props {
+  title: string;
+  onPhoto: (photo: RgbaImage) => Promise<void>;
+  onBack: () => void;
+}
+
+export default function CameraScreen({ title, onPhoto, onBack }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<CameraState>('starting');
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -124,6 +131,8 @@ export default function CameraScreen({ onPhoto }: { onPhoto: (photo: RgbaImage) 
   async function use(source: () => Promise<RgbaImage>) {
     setBusy(true);
     setError('');
+    // The frozen picture shows that the photo was taken
+    video.current?.pause();
     try {
       const photo = await source();
       // The user may have gone back in the meantime
@@ -131,11 +140,13 @@ export default function CameraScreen({ onPhoto }: { onPhoto: (photo: RgbaImage) 
     } catch {
       setError('Das Foto konnte nicht gelesen werden.');
       setBusy(false);
+      video.current?.play().catch(() => {});
     }
   }
 
   return (
     <main className="screen camera">
+      <ScreenHeader title={title} onBack={onBack} />
       <div className="view">
         <video ref={video} playsInline muted aria-label="Kamerabild" />
         {outline && size && (
@@ -146,6 +157,11 @@ export default function CameraScreen({ onPhoto }: { onPhoto: (photo: RgbaImage) 
         {state !== 'running' && <p className="hint">{HINTS[state]}</p>}
       </div>
       {error && <p role="alert">{error}</p>}
+      {(busy || state === 'running') && (
+        <p className="hint" role="status">
+          {busy ? 'Foto wird verarbeitet …' : outline ? 'Seite erkannt' : 'Halte die Kamera über die ganze Seite.'}
+        </p>
+      )}
       <div className="controls">
         <label className="button">
           Foto wählen

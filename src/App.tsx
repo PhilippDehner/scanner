@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useBackNavigation } from './backNavigation';
+import BusyNote from './components/BusyNote';
 import CameraScreen from './components/CameraScreen';
 import CornerScreen from './components/CornerScreen';
 import CropScreen from './components/CropScreen';
@@ -25,6 +26,8 @@ interface Target {
   pageId: string;
   /** True if the page is already part of the document. */
   existing: boolean;
+  /** Position in the document, starting at 1. */
+  number: number;
   mode: ColorMode;
 }
 
@@ -83,7 +86,16 @@ export default function App() {
 
   const push = (next: Screen) => show([...stack, next]);
 
-  useBackNavigation(stack.length - 1, (depth) => show(stack.slice(0, depth + 1)));
+  /** Asks before changes to a stored page get lost. Returns false if the user wants to stay. */
+  function goBack(depth = stack.length - 2): boolean {
+    const editing = screen.name !== 'camera' && draft?.target.existing && draft.changed;
+    if (editing && stack[depth].name === 'document' && !confirm('Änderungen an dieser Seite verwerfen?')) return false;
+    show(stack.slice(0, depth + 1));
+    return true;
+  }
+  const back = () => void goBack();
+
+  useBackNavigation(stack.length - 1, goBack);
 
   async function work<T>(action: () => Promise<T>, onResult: (result: T) => void, message: string) {
     const started = visit.current;
@@ -99,9 +111,9 @@ export default function App() {
     }
   }
 
-  const newPage = (documentId: string, mode: ColorMode): Screen => ({
+  const newPage = (documentId: string, number: number, mode: ColorMode): Screen => ({
     name: 'camera',
-    target: { documentId, pageId: crypto.randomUUID(), existing: false, mode },
+    target: { documentId, pageId: crypto.randomUUID(), existing: false, number, mode },
   });
 
   async function onPhoto(target: Target, photo: RgbaImage) {
@@ -129,12 +141,12 @@ export default function App() {
     push({ name: 'corners' });
   }
 
-  function openPage(documentId: string, stored: StoredPage) {
+  function openPage(documentId: string, stored: StoredPage, number: number) {
     const { photo: photoFile, corners, mode, curved, crop = null } = stored;
     void work(
       () => Promise.all([decodePhoto(photoFile), decodePhoto(stored.image)]),
       ([photo, image]) => {
-        const target = { documentId, pageId: stored.id, existing: true, mode };
+        const target = { documentId, pageId: stored.id, existing: true, number, mode };
         setDraft({
           target,
           photo,
@@ -240,25 +252,32 @@ export default function App() {
         return (
           <HomeScreen
             onOpen={(id) => push({ name: 'document', id })}
-            onNew={() => push(newPage(crypto.randomUUID(), settings.colorMode))}
+            onNew={() => push(newPage(crypto.randomUUID(), 1, settings.colorMode))}
             onSettings={() => push({ name: 'settings' })}
           />
         );
       case 'settings':
-        return <SettingsScreen settings={settings} onChange={changeSettings} onClose={() => show([HOME])} />;
+        return <SettingsScreen settings={settings} onChange={changeSettings} onBack={back} />;
       case 'document':
         return (
           <DocumentScreen
             id={screen.id}
             defaultFormat={settings.exportFormat}
             busy={busy}
-            onAdd={(last) => push(newPage(screen.id, last?.mode ?? settings.colorMode))}
-            onOpenPage={(page) => openPage(screen.id, page)}
-            onClose={() => show([HOME])}
+            onAdd={(last, number) => push(newPage(screen.id, number, last?.mode ?? settings.colorMode))}
+            onOpenPage={(page, number) => openPage(screen.id, page, number)}
+            onBack={back}
+            onDeleted={() => show([HOME])}
           />
         );
       case 'camera':
-        return <CameraScreen onPhoto={(photo) => onPhoto(screen.target, photo)} />;
+        return (
+          <CameraScreen
+            title={`Seite ${screen.target.number}${screen.target.existing ? ' neu' : ''} aufnehmen`}
+            onPhoto={(photo) => onPhoto(screen.target, photo)}
+            onBack={back}
+          />
+        );
       case 'corners': {
         const d = draft!;
         return (
@@ -268,7 +287,7 @@ export default function App() {
             detected={d.detected}
             busy={busy}
             // The crop belongs to the page as it was straightened before
-            onChange={(corners) => setDraft({ ...d, corners, crop: null })}
+            onChange={(corners) => setDraft({ ...d, corners, crop: null, changed: true })}
             onRotate={() =>
               setDraft({
                 ...d,
@@ -276,8 +295,10 @@ export default function App() {
                 photoFile: null,
                 corners: rotateCorners(d.corners, d.photo.height),
                 crop: null,
+                changed: true,
               })
             }
+            onBack={back}
             onRetake={() => retake(d.target)}
             onDone={() => render(d, d.mode, () => push({ name: 'result' }))}
           />
@@ -288,35 +309,32 @@ export default function App() {
         const document: Screen = { name: 'document', id: d.target.documentId };
         return (
           <ResultScreen
+            title={`Seite ${d.target.number}`}
             image={d.page!.image}
             curved={d.page!.curved}
             mode={d.mode}
             busy={busy}
             existing={d.target.existing}
             changed={d.changed}
+            onBack={back}
             onMode={(mode) => render(d, mode)}
             onCorners={returnToCorners}
             onCrop={() => openDetails(d, 'crop')}
             onLines={settings.linesButton === 'on' ? () => openDetails(d, 'lines') : undefined}
             onRetake={() => retake({ ...d.target, mode: d.mode })}
             onSave={() => save(d, [HOME, document])}
-            onSaveAndNext={() => save(d, [HOME, document, newPage(d.target.documentId, d.mode)])}
+            onSaveAndNext={() => save(d, [HOME, document, newPage(d.target.documentId, d.target.number + 1, d.mode)])}
           />
         );
       }
       case 'crop': {
         const d = draft!;
-        return <CropScreen image={d.uncropped!} crop={d.crop} onDone={(crop) => applyCrop(d, crop)} />;
+        return <CropScreen image={d.uncropped!} crop={d.crop} onBack={back} onDone={(crop) => applyCrop(d, crop)} />;
       }
       case 'lines': {
         const d = draft!;
         return (
-          <LinesScreen
-            photo={d.photo}
-            corners={d.corners}
-            traces={d.traces!}
-            onClose={() => show(stack.slice(0, -1))}
-          />
+          <LinesScreen photo={d.photo} corners={d.corners} traces={d.traces!} onBack={back} />
         );
       }
     }
@@ -331,6 +349,7 @@ export default function App() {
         </p>
       )}
       {content()}
+      {busy && <BusyNote />}
     </>
   );
 }
