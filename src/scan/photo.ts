@@ -63,3 +63,22 @@ export function drawImage(canvas: HTMLCanvasElement, image: RgbaImage) {
   pixels.data.set(image.data);
   canvas.getContext('2d')!.putImageData(pixels, 0, 0);
 }
+
+/** Encodes the image as JPEG, scaled down if it is longer than `maxSize`. */
+export async function encodeJpeg(image: RgbaImage, maxSize = Infinity): Promise<Blob> {
+  let canvas = document.createElement('canvas');
+  drawImage(canvas, image);
+  const factor = maxSize / Math.max(image.width, image.height);
+  if (factor < 1) {
+    const small = document.createElement('canvas');
+    small.width = Math.max(1, Math.round(image.width * factor));
+    small.height = Math.max(1, Math.round(image.height * factor));
+    const context = small.getContext('2d')!;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(canvas, 0, 0, small.width, small.height);
+    canvas = small;
+  }
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+  if (!blob) throw new Error('Encoding failed');
+  return blob;
+}
