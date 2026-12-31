@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { drawImage } from '../scan/photo';
 import { COLOR_MODES, type ColorMode } from '../scan/enhance';
+import { jpegToPdf } from '../scan/pdf';
 import type { ProcessedPage } from '../scan/worker';
 import ImageCanvas from './ImageCanvas';
 
 const MODE_NAMES: Record<ColorMode, string> = { bw: 'Schwarz-Weiß', gray: 'Graustufen', color: 'Farbe' };
+
+type Format = 'jpg' | 'pdf';
 
 interface Props {
   page: ProcessedPage;
@@ -15,33 +18,32 @@ interface Props {
   onNext: () => void;
 }
 
-function fileName(date: Date) {
+function fileName(date: Date, format: Format) {
   const two = (n: number) => String(n).padStart(2, '0');
-  return `Scan ${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}-${two(date.getMinutes())}.jpg`;
+  return `Scan ${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}-${two(date.getMinutes())}.${format}`;
 }
 
 export default function ResultScreen({ page, mode, busy, onMode, onCorners, onNext }: Props) {
   const [error, setError] = useState('');
 
-  function save() {
-    const canvas = document.createElement('canvas');
-    drawImage(canvas, page.image);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          setError('Das Bild konnte nicht gespeichert werden.');
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName(new Date());
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      },
-      'image/jpeg',
-      0.92,
-    );
+  async function save(format: Format) {
+    setError('');
+    try {
+      const canvas = document.createElement('canvas');
+      drawImage(canvas, page.image);
+      const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (!jpeg) throw new Error('Encoding failed');
+      const file =
+        format === 'pdf' ? jpegToPdf(new Uint8Array(await jpeg.arrayBuffer()), canvas.width, canvas.height) : jpeg;
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName(new Date(), format);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setError('Die Seite konnte nicht gespeichert werden.');
+    }
   }
 
   return (
@@ -64,8 +66,11 @@ export default function ResultScreen({ page, mode, busy, onMode, onCorners, onNe
         <button disabled={busy} onClick={onCorners}>
           Ecken ändern
         </button>
-        <button disabled={busy} onClick={save}>
-          Bild speichern
+        <button disabled={busy} onClick={() => void save('jpg')}>
+          JPG speichern
+        </button>
+        <button disabled={busy} onClick={() => void save('pdf')}>
+          PDF speichern
         </button>
         <button className="primary" disabled={busy} onClick={onNext}>
           Nächste Seite

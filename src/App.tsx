@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useBackNavigation } from './backNavigation';
 import CameraScreen from './components/CameraScreen';
 import CornerScreen from './components/CornerScreen';
 import { WhatsNew } from './components/ReleaseNotes';
@@ -34,16 +35,28 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function work(action: () => Promise<void>) {
+  // Changes when the user leaves a screen, so that late results are dropped
+  const visit = useRef(0);
+
+  async function work<T>(action: () => Promise<T>, onResult: (result: T) => void) {
+    const started = visit.current;
     setBusy(true);
     setError('');
     try {
-      await action();
+      const result = await action();
+      if (visit.current === started) onResult(result);
     } catch {
-      setError('Die Verarbeitung ist fehlgeschlagen. Bitte versuche es noch einmal.');
+      if (visit.current === started) setError('Die Verarbeitung ist fehlgeschlagen. Bitte versuche es noch einmal.');
     } finally {
-      setBusy(false);
+      if (visit.current === started) setBusy(false);
     }
+  }
+
+  function backToCorners() {
+    visit.current++;
+    setPage(null);
+    setBusy(false);
+    setError('');
   }
 
   async function onPhoto(photo: RgbaImage) {
@@ -57,14 +70,15 @@ export default function App() {
   }
 
   function reset() {
+    backToCorners();
     setShot(null);
-    setPage(null);
-    setError('');
   }
 
+  useBackNavigation(!shot ? 0 : !page ? 1 : 2, (depth) => (depth === 0 ? reset() : backToCorners()));
+
   function onMode(next: ColorMode) {
-    void work(async () => {
-      setPage(await changeColorMode(next));
+    void work(() => changeColorMode(next), (result) => {
+      setPage(result);
       setMode(next);
       try {
         localStorage.setItem(MODE_KEY, next);
@@ -97,10 +111,10 @@ export default function App() {
             })
           }
           onRetake={reset}
-          onDone={() => void work(async () => setPage(await processPage(shot.photo, shot.corners, mode)))}
+          onDone={() => void work(() => processPage(shot.photo, shot.corners, mode), setPage)}
         />
       ) : (
-        <ResultScreen page={page} mode={mode} busy={busy} onMode={onMode} onCorners={() => setPage(null)} onNext={reset} />
+        <ResultScreen page={page} mode={mode} busy={busy} onMode={onMode} onCorners={backToCorners} onNext={reset} />
       )}
     </>
   );
