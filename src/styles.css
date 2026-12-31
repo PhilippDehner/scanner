@@ -44,6 +44,15 @@ body {
   object-fit: contain;
 }
 
+/* Handles start at the border of the image. Keeps them visible and away from the back gesture at the screen edge */
+.crop .view {
+  margin: 1rem 1.75rem;
+}
+
+.crop .view svg {
+  overflow: visible;
+}
+
 .hint {
   margin: 0;
   text-align: center;
@@ -130,7 +139,82 @@ circle:focus-visible {
   fill: rgb(255 138 0 / 25%);
   stroke: #ff8a00;
   cursor: grab;
+}
+
+/* Same colors for the lines on the photo and their names */
+.staff {
+  --line: red;
+}
+
+.text {
+  --line: dodgerblue;
+}
+
+.vertical {
+  --line: limegreen;
+}
+
+.traces polyline {
+  fill: none;
+  stroke: var(--line);
+}
+
+.view .traces polygon {
+  fill: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li::before {
+  content: '';
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.25rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  background: var(--line);
+}
+
+/* Area in which a line can be touched */
+.view line {
+  stroke: transparent;
+  cursor: grab;
+}
+
+/* Browsers ignore this on SVG shapes and would take over the gesture for scrolling */
+.view:has(.handles) {
   touch-action: none;
+}
+
+.view .loupe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9rem;
+  height: 9rem;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.view .loupe.right {
+  left: auto;
+  right: 0;
+}
+
+/* The section has to stay clearly visible */
+.view .loupe polygon {
+  fill: none;
 }
 
 [role='alert'] {

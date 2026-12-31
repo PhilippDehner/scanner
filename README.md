@@ -27,10 +27,11 @@ Die Wölbungskorrektur muss ohne Hilfsmittel wie eine Glasplatte auskommen. Find
 Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergrund aufgehellt.
 
 ### Nachbearbeitung
-- Ecken von Hand verschieben
+- Ecken von Hand und Linien parallel verschieben, mit Lupe für die Stelle unter dem Finger
+- Entzerrte Seite rechtwinklig zuschneiden
 - Seite drehen (90°-Schritte)
 - Seiten umsortieren, löschen und einzeln neu aufnehmen
-- Originalfoto bleibt erhalten, damit Ecken und Farbmodus nachträglich änderbar sind
+- Originalfoto bleibt erhalten, damit Ecken, Zuschnitt und Farbmodus nachträglich änderbar sind
 
 ### Dokumente
 - Startseite mit Liste aller gespeicherten Dokumente
@@ -65,6 +66,7 @@ Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergru
 
 ## Einstellungen
 - Standard für Auslösen, Farbmodus und Exportformat
+- Button zum Anzeigen der erkannten Linien (Standard: aus)
 - Versionsnummer und Release Notes
 
 ## Stand

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-31',
+    changes: [
+      'Fertige Seite rechtwinklig zuschneiden. Der Zuschnitt lässt sich später ändern oder aufheben.',
+      'Beim Festlegen der Ecken lassen sich auch ganze Linien parallel verschieben.',
+      'Beim Verschieben von Ecken und Rändern zeigt eine Lupe die Stelle unter dem Finger.',
+      'Erkannte Noten- und Textlinien im Foto anzeigen. Den Button dafür schaltest du in den Einstellungen ein.',
+    ],
+  },
+  {
     version: '0.5.0',
     date: '2026-12-31',
     changes: [

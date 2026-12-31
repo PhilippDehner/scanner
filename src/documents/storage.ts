@@ -1,4 +1,5 @@
 import type { Quad } from '../dewarp/geometry';
+import type { Crop } from '../scan/crop';
 import type { ColorMode } from '../scan/enhance';
 
 export interface StoredDocument {
@@ -17,7 +18,9 @@ export interface StoredPage {
   photo: Blob;
   corners: Quad;
   mode: ColorMode;
-  /** Finished page as JPEG. */
+  /** Missing or null if the page is not cropped. */
+  crop?: Crop | null;
+  /** Finished page as JPEG, already cropped. */
   image: Blob;
   width: number;
   height: number;
