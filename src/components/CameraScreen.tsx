@@ -3,6 +3,7 @@ import type { RgbaImage } from '../dewarp/dewarp';
 import type { Quad } from '../dewarp/geometry';
 import { detectPage } from '../scan/client';
 import { decodePhoto, readPixels } from '../scan/photo';
+import { VersionButton } from './ReleaseNotes';
 
 /** Not yet part of the TypeScript DOM library. */
 interface ImageCaptureLike {
@@ -156,7 +157,7 @@ export default function CameraScreen({ onPhoto }: { onPhoto: (photo: RgbaImage) 
           disabled={state !== 'running' || busy}
           onClick={() => void use(() => takePhoto(video.current!))}
         />
-        <span className="version">Version {__APP_VERSION__}</span>
+        <VersionButton />
       </div>
     </main>
   );
