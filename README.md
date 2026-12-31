@@ -27,7 +27,7 @@ Die Wölbungskorrektur muss ohne Hilfsmittel wie eine Glasplatte auskommen. Find
 Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergrund aufgehellt.
 
 ### Nachbearbeitung
-- Ecken von Hand verschieben
+- Ecken von Hand und Linien parallel verschieben, mit Lupe für die Stelle unter dem Finger
 - Entzerrte Seite rechtwinklig zuschneiden
 - Seite drehen (90°-Schritte)
 - Seiten umsortieren, löschen und einzeln neu aufnehmen

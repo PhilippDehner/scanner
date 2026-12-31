@@ -139,7 +139,40 @@ circle:focus-visible {
   fill: rgb(255 138 0 / 25%);
   stroke: #ff8a00;
   cursor: grab;
+}
+
+/* Area in which a line can be touched */
+.view line {
+  stroke: transparent;
+  cursor: grab;
+}
+
+/* Browsers ignore this on SVG shapes and would take over the gesture for scrolling */
+.view:has(.handles) {
   touch-action: none;
+}
+
+.view .loupe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9rem;
+  height: 9rem;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.view .loupe.right {
+  left: auto;
+  right: 0;
+}
+
+/* The section has to stay clearly visible */
+.view .loupe polygon {
+  fill: none;
 }
 
 [role='alert'] {

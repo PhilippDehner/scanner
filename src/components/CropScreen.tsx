@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { RgbaImage } from '../dewarp/dewarp';
+import type { Point } from '../dewarp/geometry';
 import { FULL_PAGE, handlePosition, isFullPage, moveHandle, type Crop, type CropHandle } from '../scan/crop';
 import HandleOverlay from './HandleOverlay';
 import ImageCanvas from './ImageCanvas';
@@ -35,16 +36,21 @@ export default function CropScreen({ image, crop: initial, onDone }: Props) {
     return { x: p.x * width, y: p.y * height };
   }
 
+  /** Side of the rectangle that belongs to a handle in the center of a border. */
+  function line({ x, y }: CropHandle): [Point, Point] | undefined {
+    if (x === 0) return [position({ x: -1, y }), position({ x: 1, y })];
+    if (y === 0) return [position({ x, y: -1 }), position({ x, y: 1 })];
+  }
+
   return (
     <main className="screen crop">
       <p className="hint">Ränder oder Ecken verschieben, um die Seite zuzuschneiden.</p>
       <div className="view">
         <ImageCanvas image={image} label="Ganze Seite" />
         <HandleOverlay
-          width={width}
-          height={height}
+          image={image}
           outline={CORNERS.map(position)}
-          handles={HANDLES.map((h) => ({ ...position(h), label: h.label }))}
+          handles={HANDLES.map((h) => ({ ...position(h), label: h.label, line: line(h) }))}
           onMove={(i, to) => setCrop((c) => moveHandle(c, HANDLES[i], { x: to.x / width, y: to.y / height }))}
         />
       </div>

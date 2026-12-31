@@ -1,9 +1,11 @@
 import type { RgbaImage } from '../dewarp/dewarp';
 import type { Point, Quad } from '../dewarp/geometry';
-import HandleOverlay from './HandleOverlay';
+import { edgeCenter, moveEdge } from '../scan/edges';
+import HandleOverlay, { type Handle } from './HandleOverlay';
 import ImageCanvas from './ImageCanvas';
 
 const CORNER_NAMES = ['oben links', 'oben rechts', 'unten rechts', 'unten links'];
+const EDGE_NAMES = ['oben', 'rechts', 'unten', 'links'];
 
 interface Props {
   photo: RgbaImage;
@@ -20,7 +22,22 @@ interface Props {
 export default function CornerScreen(props: Props) {
   const { photo, corners, detected, busy, onChange, onRotate, onRetake, onDone } = props;
 
-  function move(index: number, p: Point) {
+  // Edges first, so that the corners stay on top
+  const handles: Handle[] = [
+    ...EDGE_NAMES.map((name, i) => ({
+      ...edgeCenter(corners, i),
+      label: `Linie ${name}`,
+      line: [corners[i], corners[(i + 1) % 4]] as [Point, Point],
+    })),
+    ...corners.map((c, i) => ({ ...c, label: `Ecke ${CORNER_NAMES[i]}` })),
+  ];
+
+  function move(handle: number, p: Point) {
+    if (handle < 4) {
+      onChange(moveEdge(corners, handle, p, photo.width, photo.height));
+      return;
+    }
+    const index = handle - 4;
     const next = {
       x: Math.max(0, Math.min(photo.width, p.x)),
       y: Math.max(0, Math.min(photo.height, p.y)),
@@ -32,17 +49,16 @@ export default function CornerScreen(props: Props) {
     <main className="screen">
       <p className="hint">
         {detected
-          ? 'Ecken prüfen und bei Bedarf verschieben.'
+          ? 'Ecken prüfen und bei Bedarf Ecken oder Linien verschieben.'
           : 'Keine Seite erkannt. Ziehe die Punkte auf die Ecken der Seite.'}{' '}
         Die Seite muss aufrecht stehen.
       </p>
       <div className="view">
         <ImageCanvas image={photo} label="Aufgenommenes Foto" />
         <HandleOverlay
-          width={photo.width}
-          height={photo.height}
+          image={photo}
           outline={corners}
-          handles={corners.map((c, i) => ({ ...c, label: `Ecke ${CORNER_NAMES[i]}` }))}
+          handles={handles}
           onMove={move}
         />
       </div>
