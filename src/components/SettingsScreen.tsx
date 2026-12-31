@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { EXPORT_FORMATS, FORMAT_NAMES } from '../documents/export';
 import { COLOR_MODES } from '../scan/enhance';
-import type { Settings } from '../settings';
+import { SWITCH, type Settings } from '../settings';
 import Choice from './Choice';
 import { VersionButton } from './ReleaseNotes';
 import { MODE_NAMES } from './ResultScreen';
@@ -40,6 +40,14 @@ export default function SettingsScreen({ settings, onChange, onClose }: Props) {
           names={FORMAT_NAMES}
           value={settings.exportFormat}
           onChange={(exportFormat) => onChange({ ...settings, exportFormat })}
+        />
+        <h2>Button „Erkannte Linien“ bei der fertigen Seite</h2>
+        <Choice
+          label="Button „Erkannte Linien“"
+          options={SWITCH}
+          names={{ off: 'Aus', on: 'Ein' }}
+          value={settings.linesButton}
+          onChange={(linesButton) => onChange({ ...settings, linesButton })}
         />
         <h2>Speicher</h2>
         <p>

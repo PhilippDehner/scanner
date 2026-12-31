@@ -66,6 +66,7 @@ Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergru
 
 ## Einstellungen
 - Standard für Auslösen, Farbmodus und Exportformat
+- Button zum Anzeigen der erkannten Linien (Standard: aus)
 - Versionsnummer und Release Notes
 
 ## Stand

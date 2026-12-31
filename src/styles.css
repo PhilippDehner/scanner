@@ -141,6 +141,48 @@ circle:focus-visible {
   cursor: grab;
 }
 
+/* Same colors for the lines on the photo and their names */
+.staff {
+  --line: red;
+}
+
+.text {
+  --line: dodgerblue;
+}
+
+.vertical {
+  --line: limegreen;
+}
+
+.traces polyline {
+  fill: none;
+  stroke: var(--line);
+}
+
+.view .traces polygon {
+  fill: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li::before {
+  content: '';
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.25rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  background: var(--line);
+}
+
 /* Area in which a line can be touched */
 .view line {
   stroke: transparent;

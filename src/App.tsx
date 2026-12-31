@@ -6,16 +6,17 @@ import CropScreen from './components/CropScreen';
 import DocumentScreen from './components/DocumentScreen';
 import HomeScreen from './components/HomeScreen';
 import { WhatsNew } from './components/ReleaseNotes';
+import LinesScreen from './components/LinesScreen';
 import ResultScreen from './components/ResultScreen';
 import SettingsScreen from './components/SettingsScreen';
 import type { RgbaImage } from './dewarp/dewarp';
 import type { Quad } from './dewarp/geometry';
+import type { Trace } from './dewarp/traces';
 import { savePage, type StoredPage } from './documents/storage';
 import { detectPage, renderPage } from './scan/client';
 import { cropImage, type Crop } from './scan/crop';
 import type { ColorMode } from './scan/enhance';
 import { decodePhoto, defaultCorners, encodeJpeg, rotateClockwise, rotateCorners } from './scan/photo';
-import type { ProcessedPage } from './scan/worker';
 import { loadSettings, storeSettings, type Settings } from './settings';
 
 /** Where the page is saved. The document may not exist yet. */
@@ -34,7 +35,8 @@ type Screen =
   | { name: 'camera'; target: Target }
   | { name: 'corners' }
   | { name: 'result' }
-  | { name: 'crop' };
+  | { name: 'crop' }
+  | { name: 'lines' };
 
 /** Page that is being edited; nothing is stored before the user confirms. */
 interface Draft {
@@ -46,10 +48,12 @@ interface Draft {
   detected: boolean;
   mode: ColorMode;
   /** Finished page, already cropped. */
-  page: ProcessedPage | null;
+  page: { image: RgbaImage; curved: boolean } | null;
   /** Finished page without the crop. Null if it has to be rendered again. */
   uncropped: RgbaImage | null;
   crop: Crop | null;
+  /** Detected lines. Null if they have to be detected again, as they are not stored. */
+  traces: Trace[] | null;
   changed: boolean;
 }
 
@@ -119,6 +123,7 @@ export default function App() {
       page: null,
       uncropped: null,
       crop: null,
+      traces: null,
       changed: true,
     });
     push({ name: 'corners' });
@@ -140,6 +145,7 @@ export default function App() {
           page: { image, curved },
           uncropped: crop ? null : image,
           crop,
+          traces: null,
           changed: false,
         });
         push({ name: 'result' });
@@ -151,25 +157,32 @@ export default function App() {
   function render(d: Draft, mode: ColorMode, onDone?: () => void) {
     void work(
       () => renderPage(d.photo, d.corners, mode),
-      ({ image, curved }) => {
-        setDraft({ ...d, mode, page: { image: cropImage(image, d.crop), curved }, uncropped: image, changed: true });
+      ({ image, curved, traces }) => {
+        setDraft({
+          ...d,
+          mode,
+          page: { image: cropImage(image, d.crop), curved },
+          uncropped: image,
+          traces,
+          changed: true,
+        });
         onDone?.();
       },
       PROCESSING_FAILED,
     );
   }
 
-  function openCrop(d: Draft) {
-    if (d.uncropped) {
-      push({ name: 'crop' });
+  /** Opens a screen that needs more than what is stored with the page. */
+  function openDetails(d: Draft, name: 'crop' | 'lines') {
+    if (name === 'crop' ? d.uncropped : d.traces) {
+      push({ name });
       return;
     }
-    // Only the cropped page is stored
     void work(
       () => renderPage(d.photo, d.corners, d.mode),
-      ({ image }) => {
-        setDraft({ ...d, uncropped: image });
-        push({ name: 'crop' });
+      ({ image, traces }) => {
+        setDraft({ ...d, uncropped: image, traces });
+        push({ name });
       },
       PROCESSING_FAILED,
     );
@@ -283,7 +296,8 @@ export default function App() {
             changed={d.changed}
             onMode={(mode) => render(d, mode)}
             onCorners={returnToCorners}
-            onCrop={() => openCrop(d)}
+            onCrop={() => openDetails(d, 'crop')}
+            onLines={settings.linesButton === 'on' ? () => openDetails(d, 'lines') : undefined}
             onRetake={() => retake({ ...d.target, mode: d.mode })}
             onSave={() => save(d, [HOME, document])}
             onSaveAndNext={() => save(d, [HOME, document, newPage(d.target.documentId, d.mode)])}
@@ -293,6 +307,17 @@ export default function App() {
       case 'crop': {
         const d = draft!;
         return <CropScreen image={d.uncropped!} crop={d.crop} onDone={(crop) => applyCrop(d, crop)} />;
+      }
+      case 'lines': {
+        const d = draft!;
+        return (
+          <LinesScreen
+            photo={d.photo}
+            corners={d.corners}
+            traces={d.traces!}
+            onClose={() => show(stack.slice(0, -1))}
+          />
+        );
       }
     }
   }

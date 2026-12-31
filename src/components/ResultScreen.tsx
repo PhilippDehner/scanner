@@ -17,6 +17,8 @@ interface Props {
   onMode: (mode: ColorMode) => void;
   onCorners: () => void;
   onCrop: () => void;
+  /** Missing if the button is turned off in the settings. */
+  onLines?: () => void;
   onRetake: () => void;
   onSave: () => void;
   onSaveAndNext: () => void;
@@ -24,7 +26,7 @@ interface Props {
 
 export default function ResultScreen(props: Props) {
   const { image, curved, mode, busy, existing, changed } = props;
-  const { onMode, onCorners, onCrop, onRetake, onSave, onSaveAndNext } = props;
+  const { onMode, onCorners, onCrop, onLines, onRetake, onSave, onSaveAndNext } = props;
   return (
     <main className="screen">
       <Choice label="Farbmodus" options={COLOR_MODES} names={MODE_NAMES} value={mode} disabled={busy} onChange={onMode} />
@@ -41,6 +43,11 @@ export default function ResultScreen(props: Props) {
         <button disabled={busy} onClick={onCrop}>
           Zuschneiden
         </button>
+        {onLines && (
+          <button disabled={busy} onClick={onLines}>
+            Erkannte Linien
+          </button>
+        )}
         {existing ? (
           <>
             <button disabled={busy} onClick={onRetake}>
