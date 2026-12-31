@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import CameraScreen from './components/CameraScreen';
 import CornerScreen from './components/CornerScreen';
+import { WhatsNew } from './components/ReleaseNotes';
 import ResultScreen from './components/ResultScreen';
 import type { RgbaImage } from './dewarp/dewarp';
 import type { Quad } from './dewarp/geometry';
@@ -75,6 +76,7 @@ export default function App() {
 
   return (
     <>
+      <WhatsNew />
       {error && (
         <p role="alert" className="toast">
           {error}

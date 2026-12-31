@@ -1,0 +1,55 @@
+/**
+ * User-facing release notes (German, shown in the app). Newest version first.
+ * Lists new features only (no fixes or small adjustments). Add an entry when a
+ * release brings new features; releases without new features get no entry.
+ */
+export interface ChangelogEntry {
+  version: string;
+  /** ISO date. */
+  date: string;
+  changes: string[];
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '0.3.0',
+    date: '2026-12-31',
+    changes: ['Neuigkeiten erscheinen beim ersten Öffnen einer neuen Version. Ein Tipp auf die Versionsnummer zeigt sie erneut.'],
+  },
+  {
+    version: '0.2.0',
+    date: '2026-12-30',
+    changes: [
+      'Seiten direkt mit der Kamera aufnehmen: Ein Rahmen zeigt, welche Seite erkannt wurde.',
+      'Ecken prüfen, verschieben und das Foto drehen.',
+      'Gewölbte Buchseiten werden anhand der Notenlinien und Textzeilen geglättet.',
+      'Weißer Hintergrund ohne Schatten, wahlweise in Schwarz-Weiß, Graustufen oder Farbe.',
+      'Fertige Seite als Bild speichern.',
+      'Die App lässt sich installieren und funktioniert ohne Internet.',
+    ],
+  },
+  {
+    version: '0.1.0',
+    date: '2026-12-30',
+    changes: ['Erste Testversion der Entzerrung für gewölbte Buchseiten.'],
+  },
+];
+
+/** After a longer break only the latest releases are shown. */
+export const MAX_SHOWN_RELEASES = 3;
+
+/** Positive if a is newer than b. */
+export function compareVersions(a: string, b: string): number {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** Entries newer than the given version; without a version the latest ones. */
+export function changesSince(version: string | null, entries = CHANGELOG): ChangelogEntry[] {
+  return entries.filter((e) => version === null || compareVersions(e.version, version) > 0).slice(0, MAX_SHOWN_RELEASES);
+}
