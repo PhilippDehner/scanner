@@ -48,6 +48,8 @@ export interface FitResult {
   coverage: number;
   /** Total length of the horizontal inlier lines divided by the page width. */
   support: number;
+  /** Area covered by horizontal lines that match the model: x' and paper height v. */
+  content: { left: number; right: number; top: number; bottom: number };
 }
 
 function toRay(cam: CameraInfo, p: Point): Vec3 {
@@ -274,6 +276,7 @@ export function fitPage(traces: Trace[], quad: Quad, camera: CameraInfo): FitRes
   const errors: number[] = [];
   const bins = new Uint8Array(20);
   let support = 0;
+  const content = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
   let k = 0;
   for (const t of prepared) {
     let inliers = 0;
@@ -286,6 +289,16 @@ export function fitPage(traces: Trace[], quad: Quad, camera: CameraInfo): FitRes
       const bin = Math.floor(((project(model, ray).x - xMin) / pageWidth) * bins.length);
       if (bin >= 0 && bin < bins.length) bins[bin] = 1;
     }
+    if (t.horizontal && inliers > 0.9 * t.rays.length) {
+      for (const ray of t.rays) {
+        const p = project(model, ray);
+        const v = p.y / magnification(model, p.x);
+        content.left = Math.min(content.left, p.x);
+        content.right = Math.max(content.right, p.x);
+        content.top = Math.min(content.top, v);
+        content.bottom = Math.max(content.bottom, v);
+      }
+    }
     if (t.horizontal) support += (t.length * inliers) / t.rays.length / pageWidth;
   }
   errors.sort((a, b) => a - b);
@@ -295,6 +308,7 @@ export function fitPage(traces: Trace[], quad: Quad, camera: CameraInfo): FitRes
     inlierRatio: errors.filter((e) => e <= INLIER_TOLERANCE).length / errors.length,
     coverage: bins.reduce((s, b) => s + b, 0) / bins.length,
     support,
+    content,
   };
 }
 
@@ -310,13 +324,22 @@ export interface FlatLayout {
 }
 
 /** Unrolls the page: output columns are equally spaced along the paper, not along the photo. */
-export function layoutPage(m: PageModel, quad: Quad, maxSize: number): FlatLayout {
+export function layoutPage({ model: m, content }: FitResult, quad: Quad, maxSize: number): FlatLayout {
   const c = quad.map((p) => photoToPlane(m, p));
   const v = c.map((p) => p.y / magnification(m, p.x));
-  const left = (c[0].x + c[3].x) / 2;
-  const right = (c[1].x + c[2].x) / 2;
-  const top = Math.min(v[0], v[1]);
-  const bottom = Math.max(v[2], v[3]);
+
+  // An outline around a curved page leaves background at one end of the upper and lower edge. The
+  // tighter corner cuts it off, but never through print.
+  const height0 = Math.min(v[2], v[3]) - Math.max(v[0], v[1]);
+  const top = Math.max(Math.min(v[0], v[1]), Math.min(Math.max(v[0], v[1]), content.top - 0.03 * height0));
+  const bottom = Math.min(Math.max(v[2], v[3]), Math.max(Math.min(v[2], v[3]), content.bottom + 0.03 * height0));
+
+  // Print that reaches slightly beyond the side edges is kept as well
+  const left0 = (c[0].x + c[3].x) / 2;
+  const right0 = (c[1].x + c[2].x) / 2;
+  const width0 = right0 - left0;
+  const left = Math.min(left0, Math.max(content.left - 0.01 * width0, left0 - 0.03 * width0));
+  const right = Math.max(right0, Math.min(content.right + 0.01 * width0, right0 + 0.03 * width0));
 
   const samples = 1000;
   const x = new Float64Array(samples + 1);
