@@ -5,14 +5,15 @@ import { SWITCH, type Settings } from '../settings';
 import Choice from './Choice';
 import { VersionButton } from './ReleaseNotes';
 import { MODE_NAMES } from './ResultScreen';
+import ScreenHeader from './ScreenHeader';
 
 interface Props {
   settings: Settings;
   onChange: (settings: Settings) => void;
-  onClose: () => void;
+  onBack: () => void;
 }
 
-export default function SettingsScreen({ settings, onChange, onClose }: Props) {
+export default function SettingsScreen({ settings, onChange, onBack }: Props) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted, () => {});
@@ -20,10 +21,7 @@ export default function SettingsScreen({ settings, onChange, onClose }: Props) {
 
   return (
     <main className="screen">
-      <header className="bar">
-        <h1>Einstellungen</h1>
-        <button onClick={onClose}>Zurück</button>
-      </header>
+      <ScreenHeader title="Einstellungen" onBack={onBack} />
       <div className="scroll settings">
         <h2>Farbmodus für neue Dokumente</h2>
         <Choice

@@ -2,10 +2,12 @@ import type { RgbaImage } from '../dewarp/dewarp';
 import { COLOR_MODES, type ColorMode } from '../scan/enhance';
 import Choice from './Choice';
 import ImageCanvas from './ImageCanvas';
+import ScreenHeader from './ScreenHeader';
 
 export const MODE_NAMES: Record<ColorMode, string> = { bw: 'Schwarz-Weiß', gray: 'Graustufen', color: 'Farbe' };
 
 interface Props {
+  title: string;
   image: RgbaImage;
   curved: boolean;
   mode: ColorMode;
@@ -14,6 +16,7 @@ interface Props {
   existing: boolean;
   /** False if there is nothing to save. */
   changed: boolean;
+  onBack: () => void;
   onMode: (mode: ColorMode) => void;
   onCorners: () => void;
   onCrop: () => void;
@@ -25,10 +28,11 @@ interface Props {
 }
 
 export default function ResultScreen(props: Props) {
-  const { image, curved, mode, busy, existing, changed } = props;
-  const { onMode, onCorners, onCrop, onLines, onRetake, onSave, onSaveAndNext } = props;
+  const { title, image, curved, mode, busy, existing, changed } = props;
+  const { onBack, onMode, onCorners, onCrop, onLines, onRetake, onSave, onSaveAndNext } = props;
   return (
     <main className="screen">
+      <ScreenHeader title={title} onBack={onBack} />
       <Choice label="Farbmodus" options={COLOR_MODES} names={MODE_NAMES} value={mode} disabled={busy} onChange={onMode} />
       {!curved && (
         <p className="hint">Keine verlässlichen Linien gefunden. Nur die Perspektive wurde korrigiert, nicht die Wölbung.</p>
@@ -48,6 +52,8 @@ export default function ResultScreen(props: Props) {
             Erkannte Linien
           </button>
         )}
+      </div>
+      <div className="controls main">
         {existing ? (
           <>
             <button disabled={busy} onClick={onRetake}>

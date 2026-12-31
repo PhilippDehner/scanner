@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.0',
+    date: '2027-01-01',
+    changes: [
+      'Zurück-Button oben links auf jeder Seite der App.',
+      'Die Kamera zeigt an, ob eine Seite erkannt wurde und welche Seite des Dokuments du aufnimmst.',
+      'Ecken und Linien lassen sich leichter greifen.',
+      'Rückfrage, bevor Änderungen an einer gespeicherten Seite verloren gehen.',
+    ],
+  },
+  {
     version: '0.6.0',
     date: '2026-12-31',
     changes: [
