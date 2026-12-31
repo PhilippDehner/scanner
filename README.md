@@ -69,9 +69,9 @@ Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergru
 
 ## Stand
 
-Etappen 1 und 2 sind umgesetzt: Seite mit der Kamera aufnehmen, automatisch erkennen, entzerren (auch gewölbt), Hintergrund weiß machen und als JPG oder PDF (eine Seite) speichern.
+Etappen 1 bis 3 sind umgesetzt: Seiten mit der Kamera aufnehmen, automatisch erkennen, entzerren (auch gewölbt), Hintergrund weiß machen, in Dokumenten verwalten und als JPG oder PDF teilen oder speichern.
 
-Noch offen: Doppelseiten teilen. Bis dahin die Ecken auf eine der beiden Seiten ziehen.
+Noch offen: automatisches Auslösen und Doppelseiten teilen. Bis dahin die Ecken auf eine der beiden Seiten ziehen.
 
 ### Entwicklung
 
@@ -98,7 +98,7 @@ Grenze: In leeren Rändern ohne Linien wird die Wölbung nur geschätzt.
 
 1. **Entzerrung als Prototyp** (umgesetzt)**:** Wölbungskorrektur an echten Fotos testen, bevor die App darum gebaut wird. Das ist das größte technische Risiko.
 2. **Grundgerüst** (umgesetzt)**:** PWA, Kamera, manuelles Auslösen, Seitenerkennung, Perspektive, Kontrast
-3. **Dokumente und Export:** Speicherung, Liste, Nachbearbeitung, Bilder und PDF
+3. **Dokumente und Export** (umgesetzt)**:** Speicherung, Liste, Nachbearbeitung, Bilder und PDF
 4. **Bücher:** Doppelseiten teilen (Wölbungskorrektur ist seit Etappe 2 eingebaut)
 5. **Automatisches Auslösen** und Feinschliff
 

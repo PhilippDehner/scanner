@@ -34,6 +34,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       return;
     }
     if (task.type === 'process') {
+      // Never enhance the previous page if this one fails
+      page = null;
       const { image, curved } = dewarpPage(cv, task.image, task.corners);
       page = { image, curved };
     }

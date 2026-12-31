@@ -3,7 +3,6 @@ import type { RgbaImage } from '../dewarp/dewarp';
 import type { Quad } from '../dewarp/geometry';
 import { detectPage } from '../scan/client';
 import { decodePhoto, readPixels } from '../scan/photo';
-import { VersionButton } from './ReleaseNotes';
 
 /** Not yet part of the TypeScript DOM library. */
 interface ImageCaptureLike {
@@ -114,11 +113,21 @@ export default function CameraScreen({ onPhoto }: { onPhoto: (photo: RgbaImage) 
     };
   }, [state, busy]);
 
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   async function use(source: () => Promise<RgbaImage>) {
     setBusy(true);
     setError('');
     try {
-      await onPhoto(await source());
+      const photo = await source();
+      // The user may have gone back in the meantime
+      if (mounted.current) await onPhoto(photo);
     } catch {
       setError('Das Foto konnte nicht gelesen werden.');
       setBusy(false);
@@ -157,7 +166,6 @@ export default function CameraScreen({ onPhoto }: { onPhoto: (photo: RgbaImage) 
           disabled={state !== 'running' || busy}
           onClick={() => void use(() => takePhoto(video.current!))}
         />
-        <VersionButton />
       </div>
     </main>
   );

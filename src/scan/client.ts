@@ -9,6 +9,8 @@ interface Pending {
 }
 
 let worker: Worker | null = null;
+/** Page that the worker has straightened last. */
+let straightened: { photo: RgbaImage; corners: Quad } | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
 
@@ -23,6 +25,7 @@ function start(): Worker {
   w.onerror = () => {
     // The next call starts a new worker
     worker = null;
+    straightened = null;
     w.terminate();
     for (const p of pending.values()) p.reject(new Error('Image processing failed to load'));
     pending.clear();
@@ -41,7 +44,14 @@ function run<T>(task: Task, transfer: Transferable[] = []): Promise<T> {
 
 export const detectPage = (image: RgbaImage) => run<Quad | null>({ type: 'detect', image }, [image.data.buffer]);
 
-export const processPage = (image: RgbaImage, corners: Quad, mode: ColorMode) =>
-  run<ProcessedPage>({ type: 'process', image, corners, mode });
-
-export const changeColorMode = (mode: ColorMode) => run<ProcessedPage>({ type: 'enhance', mode });
+/** Straightens the page and applies the color mode. Only the latter is repeated if photo and corners are the same. */
+export async function renderPage(photo: RgbaImage, corners: Quad, mode: ColorMode): Promise<ProcessedPage> {
+  const known = straightened?.photo === photo && straightened.corners === corners;
+  straightened = { photo, corners };
+  try {
+    return await run<ProcessedPage>(known ? { type: 'enhance', mode } : { type: 'process', image: photo, corners, mode });
+  } catch (error) {
+    straightened = null;
+    throw error;
+  }
+}

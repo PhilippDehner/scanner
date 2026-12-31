@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.5.0',
+    date: '2026-12-31',
+    changes: [
+      'Mehrere Seiten in einem Dokument aufnehmen. Alle Dokumente bleiben auf dem Gerät gespeichert.',
+      'Seiten umsortieren, löschen, neu aufnehmen oder Ecken und Farbmodus nachträglich ändern.',
+      'Dokumente umbenennen, teilen oder speichern: als ein PDF oder als ein JPG pro Seite.',
+      'Einstellungen für Farbmodus und Exportformat. Dort steht jetzt auch die Versionsnummer.',
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-12-31',
     changes: [
