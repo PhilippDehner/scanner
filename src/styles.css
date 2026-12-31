@@ -44,6 +44,15 @@ body {
   object-fit: contain;
 }
 
+/* Handles start at the border of the image. Keeps them visible and away from the back gesture at the screen edge */
+.crop .view {
+  margin: 1rem 1.75rem;
+}
+
+.crop .view svg {
+  overflow: visible;
+}
+
 .hint {
   margin: 0;
   text-align: center;

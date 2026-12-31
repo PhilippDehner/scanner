@@ -16,13 +16,15 @@ interface Props {
   changed: boolean;
   onMode: (mode: ColorMode) => void;
   onCorners: () => void;
+  onCrop: () => void;
   onRetake: () => void;
   onSave: () => void;
   onSaveAndNext: () => void;
 }
 
 export default function ResultScreen(props: Props) {
-  const { image, curved, mode, busy, existing, changed, onMode, onCorners, onRetake, onSave, onSaveAndNext } = props;
+  const { image, curved, mode, busy, existing, changed } = props;
+  const { onMode, onCorners, onCrop, onRetake, onSave, onSaveAndNext } = props;
   return (
     <main className="screen">
       <Choice label="Farbmodus" options={COLOR_MODES} names={MODE_NAMES} value={mode} disabled={busy} onChange={onMode} />
@@ -35,6 +37,9 @@ export default function ResultScreen(props: Props) {
       <div className="controls">
         <button disabled={busy} onClick={onCorners}>
           Ecken ändern
+        </button>
+        <button disabled={busy} onClick={onCrop}>
+          Zuschneiden
         </button>
         {existing ? (
           <>

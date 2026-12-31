@@ -28,9 +28,10 @@ Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergru
 
 ### Nachbearbeitung
 - Ecken von Hand verschieben
+- Entzerrte Seite rechtwinklig zuschneiden
 - Seite drehen (90°-Schritte)
 - Seiten umsortieren, löschen und einzeln neu aufnehmen
-- Originalfoto bleibt erhalten, damit Ecken und Farbmodus nachträglich änderbar sind
+- Originalfoto bleibt erhalten, damit Ecken, Zuschnitt und Farbmodus nachträglich änderbar sind
 
 ### Dokumente
 - Startseite mit Liste aller gespeicherten Dokumente
