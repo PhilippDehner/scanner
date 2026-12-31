@@ -69,7 +69,7 @@ Wählbar: Schwarz-Weiß, Graustufen oder Farbe. In allen Modi wird der Hintergru
 
 ## Stand
 
-Etappen 1 und 2 sind umgesetzt: Seite mit der Kamera aufnehmen, automatisch erkennen, entzerren (auch gewölbt), Hintergrund weiß machen und als Bild speichern.
+Etappen 1 und 2 sind umgesetzt: Seite mit der Kamera aufnehmen, automatisch erkennen, entzerren (auch gewölbt), Hintergrund weiß machen und als JPG oder PDF (eine Seite) speichern.
 
 Noch offen: Doppelseiten teilen. Bis dahin die Ecken auf eine der beiden Seiten ziehen.
 

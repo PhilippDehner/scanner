@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.4.0',
+    date: '2026-12-31',
+    changes: [
+      'Fertige Seite wahlweise als JPG oder PDF speichern.',
+      'Die Zurück-Taste führt zum vorherigen Schritt, statt die App zu schließen.',
+    ],
+  },
+  {
     version: '0.3.0',
     date: '2026-12-31',
     changes: ['Neuigkeiten erscheinen beim ersten Öffnen einer neuen Version. Ein Tipp auf die Versionsnummer zeigt sie erneut.'],
