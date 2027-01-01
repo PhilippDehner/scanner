@@ -10,6 +10,7 @@ PWA zum Abfotografieren von Buchseiten und Einzelblättern, vor allem Noten, abe
   - manuell per Button
   - automatisch, sobald eine Seite erkannt ist und das Bild ruhig ist
 - Mehrere Seiten nacheinander in dasselbe Dokument aufnehmen
+- Vorhandene Bilder auswählen, auch mehrere auf einmal; sie werden nacheinander geprüft
 - Höchste vom Browser verfügbare Auflösung nutzen
 
 ### Verarbeitung

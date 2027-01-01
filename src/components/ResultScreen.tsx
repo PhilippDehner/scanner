@@ -25,10 +25,12 @@ interface Props {
   onRetake: () => void;
   onSave: () => void;
   onSaveAndNext: () => void;
+  /** True if more chosen photos are waiting. */
+  morePhotos: boolean;
 }
 
 export default function ResultScreen(props: Props) {
-  const { title, image, curved, mode, busy, existing, changed } = props;
+  const { title, image, curved, mode, busy, existing, changed, morePhotos } = props;
   const { onBack, onMode, onCorners, onCrop, onLines, onRetake, onSave, onSaveAndNext } = props;
   return (
     <main className="screen">
@@ -63,6 +65,10 @@ export default function ResultScreen(props: Props) {
               Übernehmen
             </button>
           </>
+        ) : morePhotos ? (
+          <button className="primary" disabled={busy} onClick={onSaveAndNext}>
+            Nächstes Bild
+          </button>
         ) : (
           <>
             <button disabled={busy} onClick={onSaveAndNext}>
