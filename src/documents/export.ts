@@ -25,11 +25,20 @@ export function createFiles(
   });
 }
 
+/**
+ * Firefox on Android opens PDFs in its own viewer instead of saving them, even with the download attribute.
+ * In the installed app this only leads to an empty page (about:blank). The neutral type avoids the viewer;
+ * application/octet-stream is not enough, because Firefox recognizes the file name then.
+ */
+export function downloadable(file: File): Blob {
+  return file.type === 'application/pdf' ? new Blob([file], { type: 'binary/octet-stream' }) : file;
+}
+
 export async function download(files: File[]) {
   for (const [i, file] of files.entries()) {
     // Browsers drop downloads that start at the same moment
     if (i > 0) await new Promise((resolve) => setTimeout(resolve, 300));
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(downloadable(file));
     const link = document.createElement('a');
     link.href = url;
     link.download = file.name;

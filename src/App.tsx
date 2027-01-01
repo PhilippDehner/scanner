@@ -41,9 +41,18 @@ type Screen =
   | { name: 'crop' }
   | { name: 'lines' };
 
+/** Photos that the user has chosen together. They are checked one after the other. */
+interface Batch {
+  files: File[];
+  /** Photo that is being checked. */
+  index: number;
+}
+
 /** Page that is being edited; nothing is stored before the user confirms. */
 interface Draft {
   target: Target;
+  /** Null if the photo was taken with the camera or is already stored. */
+  batch: Batch | null;
   photo: RgbaImage;
   /** Stored photo, as long as it matches the pixels. Avoids encoding it again. */
   photoFile: Blob | null;
@@ -60,9 +69,15 @@ interface Draft {
   changed: boolean;
 }
 
+const morePhotos = ({ batch }: Draft) => batch !== null && batch.index + 1 < batch.files.length;
+
+/** Screens that show the draft. */
+const isEditing = ({ name }: Screen) => name === 'corners' || name === 'result' || name === 'crop' || name === 'lines';
+
 const HOME: Screen = { name: 'home' };
 const PROCESSING_FAILED = 'Die Verarbeitung ist fehlgeschlagen. Bitte versuche es noch einmal.';
 const SAVING_FAILED = 'Die Seite konnte nicht gespeichert werden. Eventuell ist der Speicher voll.';
+const READING_FAILED = 'Die ausgewählten Bilder konnten nicht gelesen werden.';
 const OPENING_FAILED = 'Die Seite konnte nicht geöffnet werden.';
 
 export default function App() {
@@ -86,10 +101,14 @@ export default function App() {
 
   const push = (next: Screen) => show([...stack, next]);
 
-  /** Asks before changes to a stored page get lost. Returns false if the user wants to stay. */
+  /** Asks before changes to a stored page or further chosen photos get lost. Returns false if the user wants to stay. */
   function goBack(depth = stack.length - 2): boolean {
     const editing = screen.name !== 'camera' && draft?.target.existing && draft.changed;
     if (editing && stack[depth].name === 'document' && !confirm('Änderungen an dieser Seite verwerfen?')) return false;
+    if (draft && morePhotos(draft) && isEditing(screen) && !isEditing(stack[depth])) {
+      const left = draft.batch!.files.length - draft.batch!.index;
+      if (!confirm(`Auswahl abbrechen? ${left} Bilder sind noch nicht gespeichert.`)) return false;
+    }
     show(stack.slice(0, depth + 1));
     return true;
   }
@@ -111,12 +130,16 @@ export default function App() {
     }
   }
 
-  const newPage = (documentId: string, number: number, mode: ColorMode): Screen => ({
-    name: 'camera',
-    target: { documentId, pageId: crypto.randomUUID(), existing: false, number, mode },
+  const newTarget = (documentId: string, number: number, mode: ColorMode): Target => ({
+    documentId,
+    pageId: crypto.randomUUID(),
+    existing: false,
+    number,
+    mode,
   });
+  const newPage = (...args: Parameters<typeof newTarget>): Screen => ({ name: 'camera', target: newTarget(...args) });
 
-  async function onPhoto(target: Target, photo: RgbaImage) {
+  async function onPhoto(target: Target, photo: RgbaImage, batch: Batch | null = null, before = stack) {
     const started = visit.current;
     let found: Quad | null = null;
     try {
@@ -127,6 +150,7 @@ export default function App() {
     if (visit.current !== started) return;
     setDraft({
       target,
+      batch,
       photo,
       photoFile: null,
       corners: found ?? defaultCorners(photo),
@@ -138,7 +162,33 @@ export default function App() {
       traces: null,
       changed: true,
     });
-    push({ name: 'corners' });
+    show([...before, { name: 'corners' }]);
+  }
+
+  /** Opens the first readable photo from the index on. Fails if there is none. */
+  async function onFiles(target: Target, { files, index }: Batch, before = stack) {
+    const started = visit.current;
+    for (let i = index; i < files.length; i++) {
+      let photo: RgbaImage;
+      try {
+        photo = await decodePhoto(files[i]);
+      } catch {
+        if (visit.current !== started) return;
+        continue;
+      }
+      if (visit.current !== started) return;
+      await onPhoto(target, photo, { files, index: i }, before);
+      // Unless the user has left during the detection
+      if (i > index && visit.current === started + 1) setError('Nicht lesbare Bilder wurden übersprungen.');
+      return;
+    }
+    throw new Error('No readable photo');
+  }
+
+  /** Leaves the current photo and opens the next chosen one. */
+  function nextPhoto(target: Target, { files, index }: Batch, before: Screen[]) {
+    show(before);
+    void work(() => onFiles(target, { files, index: index + 1 }, before), () => {}, READING_FAILED);
   }
 
   function openPage(documentId: string, stored: StoredPage, number: number) {
@@ -149,6 +199,7 @@ export default function App() {
         const target = { documentId, pageId: stored.id, existing: true, number, mode };
         setDraft({
           target,
+          batch: null,
           photo,
           photoFile,
           corners,
@@ -205,7 +256,7 @@ export default function App() {
     show(stack.slice(0, -1));
   }
 
-  function save(d: Draft, next: Screen[]) {
+  function save(d: Draft, onSaved: () => void) {
     void work(
       async () => {
         const { image, curved } = d.page!;
@@ -226,7 +277,7 @@ export default function App() {
       },
       () => {
         setDraft(null);
-        show(next);
+        onSaved();
       },
       SAVING_FAILED,
     );
@@ -251,8 +302,13 @@ export default function App() {
       case 'home':
         return (
           <HomeScreen
+            busy={busy}
             onOpen={(id) => push({ name: 'document', id })}
             onNew={() => push(newPage(crypto.randomUUID(), 1, settings.colorMode))}
+            onPhotos={(files) => {
+              const target = newTarget(crypto.randomUUID(), 1, settings.colorMode);
+              void work(() => onFiles(target, { files, index: 0 }), () => {}, READING_FAILED);
+            }}
             onSettings={() => push({ name: 'settings' })}
           />
         );
@@ -274,7 +330,9 @@ export default function App() {
         return (
           <CameraScreen
             title={`Seite ${screen.target.number}${screen.target.existing ? ' neu' : ''} aufnehmen`}
+            multiple={!screen.target.existing}
             onPhoto={(photo) => onPhoto(screen.target, photo)}
+            onFiles={(files) => onFiles(screen.target, { files, index: 0 })}
             onBack={back}
           />
         );
@@ -282,6 +340,11 @@ export default function App() {
         const d = draft!;
         return (
           <CornerScreen
+            title={
+              d.batch && d.batch.files.length > 1
+                ? `Rahmen prüfen (${d.batch.index + 1}/${d.batch.files.length})`
+                : 'Rahmen prüfen'
+            }
             photo={d.photo}
             corners={d.corners}
             detected={d.detected}
@@ -300,6 +363,11 @@ export default function App() {
             }
             onBack={back}
             onRetake={() => retake(d.target)}
+            onSkip={
+              morePhotos(d)
+                ? () => nextPhoto(d.target, d.batch!, stack.filter((s) => s.name === 'home' || s.name === 'document'))
+                : undefined
+            }
             onDone={() => render(d, d.mode, () => push({ name: 'result' }))}
           />
         );
@@ -307,6 +375,7 @@ export default function App() {
       case 'result': {
         const d = draft!;
         const document: Screen = { name: 'document', id: d.target.documentId };
+        const next = [d.target.documentId, d.target.number + 1, d.mode] as const;
         return (
           <ResultScreen
             title={`Seite ${d.target.number}`}
@@ -322,8 +391,15 @@ export default function App() {
             onCrop={() => openDetails(d, 'crop')}
             onLines={settings.linesButton === 'on' ? () => openDetails(d, 'lines') : undefined}
             onRetake={() => retake({ ...d.target, mode: d.mode })}
-            onSave={() => save(d, [HOME, document])}
-            onSaveAndNext={() => save(d, [HOME, document, newPage(d.target.documentId, d.target.number + 1, d.mode)])}
+            morePhotos={morePhotos(d)}
+            onSave={() => save(d, () => show([HOME, document]))}
+            onSaveAndNext={() =>
+              save(d, () =>
+                morePhotos(d)
+                  ? nextPhoto(newTarget(...next), d.batch!, [HOME, document])
+                  : show([HOME, document, newPage(...next)]),
+              )
+            }
           />
         );
       }

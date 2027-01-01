@@ -9,6 +9,7 @@ const CORNER_NAMES = ['oben links', 'oben rechts', 'unten rechts', 'unten links'
 const EDGE_NAMES = ['oben', 'rechts', 'unten', 'links'];
 
 interface Props {
+  title: string;
   photo: RgbaImage;
   corners: Quad;
   /** False if the page has to be marked by hand. */
@@ -18,11 +19,13 @@ interface Props {
   onBack: () => void;
   onRotate: () => void;
   onRetake: () => void;
+  /** Replaces taking the photo again while more chosen photos are waiting. */
+  onSkip?: () => void;
   onDone: () => void;
 }
 
 export default function CornerScreen(props: Props) {
-  const { photo, corners, detected, busy, onChange, onBack, onRotate, onRetake, onDone } = props;
+  const { title, photo, corners, detected, busy, onChange, onBack, onRotate, onRetake, onSkip, onDone } = props;
 
   // Edges first, so that the corners stay on top
   const handles: Handle[] = [
@@ -49,7 +52,7 @@ export default function CornerScreen(props: Props) {
 
   return (
     <main className="screen">
-      <ScreenHeader title="Rahmen prüfen" onBack={onBack} />
+      <ScreenHeader title={title} onBack={onBack} />
       <p className="hint">
         {detected
           ? 'Bei Bedarf Ecken oder Linien verschieben.'
@@ -66,8 +69,8 @@ export default function CornerScreen(props: Props) {
         />
       </div>
       <div className="controls main">
-        <button disabled={busy} onClick={onRetake}>
-          Neu aufnehmen
+        <button disabled={busy} onClick={onSkip ?? onRetake}>
+          {onSkip ? 'Überspringen' : 'Neu aufnehmen'}
         </button>
         <button disabled={busy} onClick={onRotate}>
           Drehen

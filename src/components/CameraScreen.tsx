@@ -3,6 +3,7 @@ import type { RgbaImage } from '../dewarp/dewarp';
 import type { Quad } from '../dewarp/geometry';
 import { detectPage } from '../scan/client';
 import { decodePhoto, readPixels } from '../scan/photo';
+import PhotoPicker from './PhotoPicker';
 import ScreenHeader from './ScreenHeader';
 
 /** Not yet part of the TypeScript DOM library. */
@@ -40,11 +41,14 @@ async function takePhoto(video: HTMLVideoElement): Promise<RgbaImage> {
 
 interface Props {
   title: string;
+  /** True if several photos can be chosen at once. */
+  multiple: boolean;
   onPhoto: (photo: RgbaImage) => Promise<void>;
+  onFiles: (files: File[]) => Promise<void>;
   onBack: () => void;
 }
 
-export default function CameraScreen({ title, onPhoto, onBack }: Props) {
+export default function CameraScreen({ title, multiple, onPhoto, onFiles, onBack }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<CameraState>('starting');
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -128,20 +132,24 @@ export default function CameraScreen({ title, onPhoto, onBack }: Props) {
     };
   }, []);
 
-  async function use(source: () => Promise<RgbaImage>) {
+  async function use(action: () => Promise<void>) {
     setBusy(true);
     setError('');
     // The frozen picture shows that the photo was taken
     video.current?.pause();
     try {
-      const photo = await source();
-      // The user may have gone back in the meantime
-      if (mounted.current) await onPhoto(photo);
+      await action();
     } catch {
       setError('Das Foto konnte nicht gelesen werden.');
       setBusy(false);
       video.current?.play().catch(() => {});
     }
+  }
+
+  async function capture() {
+    const photo = await takePhoto(video.current!);
+    // The user may have gone back in the meantime
+    if (mounted.current) await onPhoto(photo);
   }
 
   return (
@@ -163,24 +171,17 @@ export default function CameraScreen({ title, onPhoto, onBack }: Props) {
         </p>
       )}
       <div className="controls">
-        <label className="button">
-          Foto wählen
-          <input
-            type="file"
-            accept="image/*"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void use(() => decodePhoto(file));
-            }}
-          />
-        </label>
+        <PhotoPicker
+          label={multiple ? 'Fotos wählen' : 'Foto wählen'}
+          multiple={multiple}
+          disabled={busy}
+          onPick={(files) => void use(() => onFiles(files))}
+        />
         <button
           className="shutter"
           aria-label="Auslösen"
           disabled={state !== 'running' || busy}
-          onClick={() => void use(() => takePhoto(video.current!))}
+          onClick={() => void use(capture)}
         />
       </div>
     </main>

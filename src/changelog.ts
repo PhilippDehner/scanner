@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.8.0',
+    date: '2027-01-01',
+    changes: ['Mehrere Bilder auf einmal auswählen, auf der Startseite oder in der Kamera, und nacheinander prüfen.'],
+  },
+  {
     version: '0.7.0',
     date: '2027-01-01',
     changes: [
